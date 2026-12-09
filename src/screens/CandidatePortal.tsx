@@ -114,6 +114,10 @@ export function CandidatePortal({ V }: { V: any }) {
               </React.Fragment>))}
             </div>
           </div>
+          <div style={{background: "var(--c-hex-0f1611)", border: "1px solid var(--c-rgba-160-190-170-13)", borderRadius: "14px", padding: "16px 22px", marginBottom: "14px"}}>
+            <div style={{fontFamily: "'JetBrains Mono',monospace", fontSize: "10px", fontWeight: "700", letterSpacing: ".12em", textTransform: "uppercase", color: "var(--c-hex-7e9186)", marginBottom: "6px"}}>{"How we review your application"}</div>
+            <p style={{margin: "0", fontSize: "13px", color: "var(--c-hex-a7b5ab)", lineHeight: "1.6"}}>{"We use an AI tool to help us read r\u00e9sum\u00e9s and interview notes and to summarise them for the people hiring. It assists our review; it does not decide anything. Every decision about your application, at every stage, is made by a person. If you would prefer your r\u00e9sum\u00e9 not be read this way, or you need an adjustment at any point, email "}<a href="mailto:careers@peaksportsmgmt.com" style={{color: "var(--c-hex-34d399)"}}>{"careers@peaksportsmgmt.com"}</a>{" and we will handle it another way."}</p>
+          </div>
           <label style={{display: "flex", gap: "12px", alignItems: "flex-start", background: "var(--c-hex-0f1611)", border: `1px solid ${V.ackBorder}`, borderRadius: "14px", padding: "18px 22px", cursor: "pointer", marginBottom: "22px"}}>
             <input type="checkbox" checked={!!(V.ack)} onChange={V.toggleAck} style={{width: "18px", height: "18px", accentColor: "var(--c-hex-10b981)", marginTop: "2px"}} />
             <span style={{fontSize: "14.5px", fontWeight: "600", lineHeight: "1.5"}}>I understand what the role requires and want to continue.</span>
