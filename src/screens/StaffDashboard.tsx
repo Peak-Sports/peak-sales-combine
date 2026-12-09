@@ -441,23 +441,62 @@ export function StaffDashboard({ V }: { V: any }) {
                         <div style={{display: "flex", flexDirection: "column", gap: "8px"}}>
                           <span style={{fontSize: "12.5px", fontWeight: "700", color: c?.tagColor}}>{c?.decisionText}</span>
                           {c?.showStart ? (<input type="date" value={(c?.startDate) ?? ''} onChange={c?.setStart} style={{...INPUT, padding: "8px 10px", fontSize: "12.5px", colorScheme: "var(--scheme)"} as any} />) : null}
+                          {c?.canAct && c?.useNmf ? (<>
+                            <button onClick={c?.openEmail} style={{border: "1px solid var(--c-rgba-245-184-74-5)", background: "var(--c-hex-0b120e)", color: "var(--c-hex-e9d9b0)", borderRadius: "9px", padding: "10px", minHeight: "44px", fontWeight: "700", fontSize: "12.5px", cursor: "pointer", textAlign: "left"}}>{"Send them the email \u2192"}</button>
+                            <button onClick={c?.called} style={{border: "1px dashed var(--c-rgba-245-184-74-5)", background: "transparent", color: "var(--c-hex-e9d9b0)", borderRadius: "9px", padding: "10px", minHeight: "44px", fontWeight: "700", fontSize: "12.5px", cursor: "pointer", textAlign: "left"}}>{"I called them"}</button>
+                          </>) : null}
                           {c?.canAct ? (<>
-                            <label style={{display: "flex", alignItems: "flex-start", gap: "10px", background: "var(--c-hex-0b120e)", border: "1px solid var(--c-rgba-245-184-74-5)", borderRadius: "9px", padding: "10px", minHeight: "44px", boxSizing: "border-box", cursor: "pointer", fontSize: "12.5px", color: "var(--c-hex-e9d9b0)", lineHeight: "1.4"}}>
+                            {c?.useNmf ? null : (<label style={{display: "flex", alignItems: "flex-start", gap: "10px", background: "var(--c-hex-0b120e)", border: "1px solid var(--c-rgba-245-184-74-5)", borderRadius: "9px", padding: "10px", minHeight: "44px", boxSizing: "border-box", cursor: "pointer", fontSize: "12.5px", color: "var(--c-hex-e9d9b0)", lineHeight: "1.4"}}>
                               <input type="checkbox" checked={false} onChange={c?.inform} style={{width: "18px", height: "18px", margin: "0", flexShrink: "0", accentColor: "var(--c-hex-10b981)"}} />
                               <span>{c?.informLabel}</span>
-                            </label>
+                            </label>)}
                             <button onClick={c?.undo} style={{alignSelf: "flex-start", border: "none", background: "transparent", color: "var(--c-hex-8fa396)", textDecoration: "underline", fontSize: "12px", padding: "2px 0", cursor: "pointer"}}>Change decision</button>
                           </>) : (<span style={{fontSize: "12px", color: "var(--c-hex-e9d9b0)"}}>Waiting to be told</span>)}
                         </div>
                       </>) : null}
                       {c?.done ? (<span style={{fontSize: "12px", color: "var(--c-hex-a7b5ab)"}}>{"✓ "}{c?.doneText}</span>) : null}
-                      <span style={{fontFamily: "'JetBrains Mono',monospace", fontSize: "10px", color: "var(--c-hex-5c6b61)"}}>{c?.days}{" in stage"}</span>
+                      <div style={{display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px"}}>
+                        <span style={{fontFamily: "'JetBrains Mono',monospace", fontSize: "10px", color: "var(--c-hex-5c6b61)"}}>{c?.days}{" in stage"}</span>
+                        {c?.canMove ? (<select value="" onChange={c?.move} aria-label={"Move " + (c?.name ?? '') + " to another stage"} style={{...INPUT, width: "auto", maxWidth: "116px", padding: "5px 6px", fontSize: "11px", color: "var(--c-hex-8fa396)"}}>
+                          {(c?.moveOpts ?? []).map((o: any, $i3: number) => (<React.Fragment key={$i3}><option value={o?.id}>{o?.label}</option></React.Fragment>))}
+                        </select>) : null}
+                      </div>
                     </div>
                   </React.Fragment>))}
                 </div>
               </React.Fragment>))}
             </div>
           </>)}
+        </div>
+      </>) : null}
+      {V.nmfOpen ? (<>
+        <div role="dialog" aria-modal="true" aria-label={"Email " + (V.nmfName ?? '')} style={{position: "fixed", inset: "0", zIndex: "80", background: "var(--c-rgba-0-0-0-45)", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "32px 16px", overflowY: "auto"}}>
+          <div style={{width: "100%", maxWidth: "640px", background: "var(--c-hex-0f1611)", border: "1px solid var(--c-rgba-160-190-170-18)", borderRadius: "16px", padding: "24px", display: "flex", flexDirection: "column", gap: "14px", animation: "fadeUp .25s ease both"}}>
+            <div>
+              <div style={{fontFamily: "'JetBrains Mono',monospace", fontSize: "10.5px", fontWeight: "700", letterSpacing: ".1em", textTransform: "uppercase", color: "var(--c-hex-7e9186)"}}>{"Not moving forward"}</div>
+              <h2 style={{margin: "6px 0 0", fontSize: "21px", fontWeight: "800", letterSpacing: "-.01em"}}>{V.nmfName}</h2>
+              <div style={{fontSize: "12.5px", color: V.nmfNoEmail ? "var(--c-hex-f5b84a)" : "var(--c-hex-8fa396)", marginTop: "4px"}}>{V.nmfToText}</div>
+            </div>
+            <div style={{fontSize: "12.5px", color: "var(--c-hex-8fa396)", lineHeight: "1.5", display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "baseline"}}>
+              <span>{V.nmfVersionText}</span>
+              <button onClick={V.nmfSwitch} style={{border: "none", background: "transparent", color: "var(--c-hex-34d399)", textDecoration: "underline", fontSize: "12.5px", padding: "0", cursor: "pointer"}}>{V.nmfSwitchLabel}</button>
+            </div>
+            <label style={{display: "flex", flexDirection: "column", gap: "6px"}}>
+              <span style={{fontSize: "11.5px", fontWeight: "700", color: "var(--c-hex-a7b5ab)"}}>{"Subject"}</span>
+              <input value={(V.nmfSubject) ?? ''} onChange={V.setNmfSubject} style={{...INPUT, padding: "10px 12px", fontSize: "13.5px"}} />
+            </label>
+            <label style={{display: "flex", flexDirection: "column", gap: "6px"}}>
+              <span style={{fontSize: "11.5px", fontWeight: "700", color: "var(--c-hex-a7b5ab)"}}>{"Message"}</span>
+              <textarea value={(V.nmfBody) ?? ''} onChange={V.setNmfBody} rows={14} style={{...INPUT, padding: "12px", fontSize: "13.5px", lineHeight: "1.6", resize: "vertical", fontFamily: "inherit"}} />
+            </label>
+            <div style={{fontSize: "12px", color: "var(--c-hex-7e9186)", lineHeight: "1.5"}}>{V.nmfHint}</div>
+            {V.nmfErr ? (<div style={{fontSize: "12.5px", color: "var(--c-hex-f87171)", lineHeight: "1.5", background: "var(--c-rgba-248-113-113-12)", border: "1px solid var(--c-rgba-248-113-113-35)", borderRadius: "9px", padding: "10px 12px"}}>{V.nmfErr}</div>) : null}
+            <div style={{display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "center", marginTop: "2px"}}>
+              <button onClick={V.nmfSend} disabled={V.nmfBlocked} style={{border: "none", background: V.nmfBlocked ? "var(--c-hex-20302680)" : "var(--c-hex-10b981)", color: V.nmfBlocked ? "var(--c-hex-7e9186)" : "var(--c-hex-04120b)", borderRadius: "10px", padding: "12px 20px", minHeight: "44px", fontWeight: "800", fontSize: "13.5px", cursor: V.nmfBlocked ? "default" : "pointer"}}>{V.nmfSendLabel}</button>
+              <button onClick={V.nmfCalled} style={{border: "1px dashed var(--c-rgba-160-190-170-3)", background: "transparent", color: "var(--c-hex-a7b5ab)", borderRadius: "10px", padding: "12px 18px", minHeight: "44px", fontWeight: "700", fontSize: "13px", cursor: "pointer"}}>{"I called them instead"}</button>
+              <button onClick={V.nmfCancel} style={{border: "none", background: "transparent", color: "var(--c-hex-8fa396)", textDecoration: "underline", fontSize: "13px", padding: "8px 2px", cursor: "pointer"}}>{"Cancel"}</button>
+            </div>
+          </div>
         </div>
       </>) : null}
       {V.vProfile ? (<>
@@ -1751,6 +1790,17 @@ export function StaffDashboard({ V }: { V: any }) {
                 <div style={SLBL}>Schools / properties we hire for</div>
                 <p style={SNOTE}>One per line. Add alternate names after a vertical bar so typed variations are recognised — e.g. <b>Incarnate Word Athletics | UIW | University of the Incarnate Word</b>. Used in the Add-a-candidate form, when creating jobs, for duplicate detection, and as the dropdown candidates pick from in Stage 2.</p>
                 <textarea value={(V.schoolsTxt) ?? ''} onChange={V.setSchoolsTxt} onBlur={V.commitSchools} rows={5} disabled={!V.settingsEditable} style={STA} />
+              </div>
+              <div style={SCARD}>
+                <div style={SLBL}>{"\u201cNot moving forward\u201d email"}</div>
+                <p style={SNOTE}>{"Two versions. When you mark someone Not moving forward, the right one opens as a draft with the names already filled in \u2014 you read it, change anything you want, and send. Editing a draft changes that one message; this is the wording it starts from every time. Tokens: "}<b>{V.nmfTokens}</b></p>
+                <div style={{...MONO_LABEL, marginTop: "14px", marginBottom: "6px"}}>{"For candidates who interviewed"}</div>
+                <input value={(V.nmfTplInterviewedSubject) ?? ''} onChange={V.setNmfTplInterviewedSubject} disabled={!V.settingsEditable} placeholder="Subject" style={{...INPUT, marginBottom: "8px", fontSize: "13px"}} />
+                <textarea value={(V.nmfTplInterviewedBody) ?? ''} onChange={V.setNmfTplInterviewedBody} rows={9} disabled={!V.settingsEditable} style={STA} />
+                <div style={{...MONO_LABEL, marginTop: "16px", marginBottom: "6px"}}>{"For candidates cut before an interview"}</div>
+                <input value={(V.nmfTplEarlySubject) ?? ''} onChange={V.setNmfTplEarlySubject} disabled={!V.settingsEditable} placeholder="Subject" style={{...INPUT, marginBottom: "8px", fontSize: "13px"}} />
+                <textarea value={(V.nmfTplEarlyBody) ?? ''} onChange={V.setNmfTplEarlyBody} rows={8} disabled={!V.settingsEditable} style={STA} />
+                {!V.nmfTplIsDefault && V.settingsEditable ? (<><button onClick={V.resetNmfTpl} style={{background: "none", border: "none", color: "var(--c-hex-f5b84a)", fontSize: "11.5px", cursor: "pointer", padding: "0", marginTop: "8px"}}>{"Put both back to the original wording"}</button></>) : null}
               </div>
               <div style={SCARD}>
                 <div style={SLBL}>Hiring stages (Jobs board)</div>
