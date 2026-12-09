@@ -171,6 +171,20 @@ export class LiveStore {
     if (startDate) patch.start_date = startDate;
     return this._run(sb.from('candidates').update(patch).eq('id', candidateId));
   }
+  // Move a candidate to any stage by hand, including back out of "Not moving forward" or "Hired".
+  // Everything the previous stage left behind is cleared, so the card asks for a fresh decision rather than
+  // showing a stale one: the parked decision, the "told them" timestamp, how they were told, and a start date.
+  reopen(candidateId, stage) {
+    const patch: any = {
+      ta_stage: stage || '', stage_changed_at: new Date().toISOString(),
+      ta_decision: null, ta_decided_at: null, ta_informed_at: null, ta_reason: null,
+      nmf_contact: null, nmf_contact_at: null, nmf_contact_by: null,
+    };
+    if (stage !== 'Hired') patch.start_date = null;   // a confirmed start date only means anything in Hired
+    return this._run(sb.from('candidates').update(patch).eq('id', candidateId));
+  }
+  // Tell a candidate they are not moving forward: send the edited draft, or record that staff phoned them.
+  notifyNmf(candidateId, mode, draft) { return this.api('/api/notify', { candidateId, mode, subject: (draft || {}).subject, body: (draft || {}).body }); }
   // Merge duplicate jobs: candidates move to the job kept; the duplicates stay as 'Merged' so their links still resolve.
   async mergeJobs(dupIds, intoId) {
     for (const id of dupIds) {
@@ -302,7 +316,7 @@ export class LiveStore {
         token: c.token, link: origin() + '/?invite=' + c.token, inviteState, expired, inviteSent: !!c.invite_sent_at, opened: !!c.opened_at,
         resendRequested, done, progress: P, report: rp, scoredAt: c.scored_at, hasSession: !!ses, sessionId: ses ? ses.id : null, canSchedule,
         evalCount: E.length, evaluations: E, transcripts: T, withdrawn: !!P.withdrawn, expiresAt: c.invite_expires_at, createdAt: c.created_at,
-        jobId: c.job_id || null, taStage: taRaw, autoStage, stageTxt: taRaw || autoStage, stageAuto: !taRaw, taDecision: c.ta_decision || null, taDecidedAt: c.ta_decided_at || null, taInformedAt: c.ta_informed_at || null, taReason: c.ta_reason || '', startDate: c.start_date || null, stageChangedAt: c.stage_changed_at || c.created_at, callGrade, reminders, hasFirstCall: firstCall.length > 0, assessmentDone: !!done.s3,
+        jobId: c.job_id || null, taStage: taRaw, autoStage, stageTxt: taRaw || autoStage, stageAuto: !taRaw, taDecision: c.ta_decision || null, taDecidedAt: c.ta_decided_at || null, taInformedAt: c.ta_informed_at || null, taReason: c.ta_reason || '', nmfContact: c.nmf_contact || '', nmfContactAt: c.nmf_contact_at || null, startDate: c.start_date || null, stageChangedAt: c.stage_changed_at || c.created_at, callGrade, reminders, hasFirstCall: firstCall.length > 0, assessmentDone: !!done.s3,
         utm: c.utm || {}, sourceLabel: sourceLabel(c), campaign: (c.utm || {}).utm_campaign || '', adContent: (c.utm || {}).utm_content || '', appliedAt: c.applied_at || null
       };
     });

@@ -5,7 +5,7 @@ export const FIRST_CALL_KIND = 'First call (phone screen)';
 export const DEFAULT_SCHOOLS = ['Texas State Athletics | TXST | Texas State University', 'Texas Tech Athletics | TTU | Texas Tech University'];
 export const GRADES = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D', 'F'];
 export const GRADE_COLOR = g => { const l = String(g || '')[0]; return l === 'A' ? 'var(--c-hex-34d399)' : l === 'B' ? 'var(--c-hex-e9f0ea)' : l === 'C' ? 'var(--c-hex-f5b84a)' : (l === 'D' || l === 'F') ? 'var(--c-hex-f87171)' : 'var(--c-hex-7e9186)'; };
-export const SETTINGS_MANAGERS_MAY_EDIT = ['callEvalPrompt', 'schools', 'taStages'];
+export const SETTINGS_MANAGERS_MAY_EDIT = ['callEvalPrompt', 'schools', 'taStages', 'nmfEmail', 'resumePrompt'];
 
 // The hiring pipeline. Fixed in code because the board's behaviour depends on the stages: Mock pitch is optional (skippable),
 // AD interview leads to an offer letter, an accepted offer with a confirmed start date fills the job.
@@ -117,3 +117,53 @@ Produce:
 Grade guide: A range = strong evidence on the critical competencies, clear motivation, no red flags. B = solid, with specific gaps to validate. C = mixed, meaningful concerns. D = weak fit. F = disqualifying (dishonesty, unwillingness to do the core work, not authorized to work, compensation far outside range).
 
 Weigh the screener's notes heavily where they report things a transcript cannot show (energy, preparedness, punctuality). Be specific and quote the candidate where it matters. Never comment on age, gender, race, disability, religion, family status, accent, or appearance.`;
+
+// ---- "Not moving forward" email ----
+// Two versions: candidates who reached an interview, and candidates cut before one. Both are editable in
+// Settings → Not-moving-forward email. Tokens are filled in from the candidate record when the draft opens:
+//   [First name]  [Full name]  [Position]  [Athletics program]  [Your name]
+export const NMF_TOKENS = ['[First name]', '[Full name]', '[Position]', '[Athletics program]', '[Your name]'];
+export const DEFAULT_NMF_EMAIL = {
+  interviewed: {
+    subject: 'An update on your application — [Position]',
+    body: `Hi [First name],
+
+Thank you again for the time and effort you put into the interview process for the [Position] position with [Athletics program]. I really appreciated the chance to get to know you and learn more about your background.
+
+We've decided to move forward in a different direction for this role. I'm grateful you took the time to speak with us, and I'd love to stay in touch and keep you in mind for future opportunities with Peak that could be a good fit.
+
+Thanks again, [First name]. Wishing you all the best.`,
+  },
+  early: {
+    subject: 'An update on your application — [Position]',
+    body: `Hi [First name],
+
+Thank you for your interest in the [Position] position with [Athletics program], and for the time you put into your application.
+
+We've decided to move forward with other candidates for this role. I appreciate you putting your name forward, and I'd love to keep you in mind for future opportunities with Peak that could be a good fit.
+
+Thanks again, [First name]. Wishing you all the best.`,
+  },
+};
+// Fill the tokens. Anything left unfilled is removed rather than printed as a bracket.
+export function fillTokens(text, vars) {
+  const v = vars || {};
+  const map = {
+    '[First name]': String(v.first || '').trim(),
+    '[Full name]': String(v.name || '').trim(),
+    '[Position]': String(v.position || '').trim(),
+    '[Athletics program]': String(v.program || '').trim(),
+    '[Your name]': String(v.sender || '').trim(),
+  };
+  let out = String(text || '');
+  Object.keys(map).forEach(k => { out = out.split(k).join(map[k] || ''); });
+  // " position with ." when a candidate has no school attached → tidy up rather than ship the gap.
+  return out.replace(/ +with *([.,])/g, '$1').replace(/ {2,}/g, ' ').replace(/ +([.,])/g, '$1');
+}
+// Did this candidate actually reach an interview? Decides which version opens in the draft (staff can switch).
+export function reachedInterview(c, extras) {
+  const e = extras || {};
+  if (e.transcripts > 0 || e.evaluations > 0) return true;
+  const i = stageIndex((c && (c.stageTxt || c.taStage)) || '');
+  return i > 0;
+}
