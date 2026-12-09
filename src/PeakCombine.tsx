@@ -6,12 +6,12 @@ import { Template } from './template/Template';
 import { PEAK_DATA } from './data/seed';
 import { PEAK_BANK } from './data/bank';
 import { LIVE_ENABLED, LiveStore, sb, fmtDate, fmtT, whenTxt, TZ_OPTIONS, TZ_SHORT } from './data/live';
-import { DEFAULT_SCHOOLS, DEFAULT_TA_STAGES, DEFAULT_CALL_PROMPT, FIRST_CALL_KIND, GRADE_COLOR, UTM_KEYS, CHANNEL_LINKS, slugify, sourceLabel, TA_STAGES, STAGE_NAMES, stageIndex, parseSchools, schoolNames, matchSchool, dupeGroups, normSchool } from './data/defaults';
+import { DEFAULT_SCHOOLS, DEFAULT_TA_STAGES, DEFAULT_CALL_PROMPT, DEFAULT_NMF_EMAIL, NMF_TOKENS, fillTokens, reachedInterview, FIRST_CALL_KIND, GRADE_COLOR, UTM_KEYS, CHANNEL_LINKS, slugify, sourceLabel, TA_STAGES, STAGE_NAMES, stageIndex, parseSchools, schoolNames, matchSchool, dupeGroups, normSchool } from './data/defaults';
 import { cityMatches, placeSearch } from './data/cities';
 const ENVX = (import.meta && import.meta.env) || {};
 
 const STORAGE_KEY = 'peak-sales-combine-v3';
-const TRANSIENT = ['timer', 'login', 'busy', 'flash', 'pw1', 'pw2', 'pwMsg', 'pwSetup', 'saveErr', 'resumeMsg', 'caseMsg', 'pub', 'schoolsDraft', 'stagesDraft', 'remindMsg', 'posting', 'postMsg', 'bkTemp', 'locFocus', 'locRemote', 'startDraft']; // never persisted
+const TRANSIENT = ['timer', 'login', 'busy', 'flash', 'pw1', 'pw2', 'pwMsg', 'pwSetup', 'saveErr', 'resumeMsg', 'caseMsg', 'pub', 'schoolsDraft', 'stagesDraft', 'remindMsg', 'posting', 'postMsg', 'bkTemp', 'locFocus', 'locRemote', 'startDraft', 'nmf']; // never persisted
 const UI_KEYS = ['blind', 'weightsRole', 'vPeriod', 'theme']; // the only local state kept between visits in live mode
 const CAND_KEYS = ['done', 'ack', 'challenge', 'app', 'ev', 'bkIdx', 'bkAns', 'bkIntroSeen', 'bkTimes', 'caseAns', 'caseMode', 'caseFile', 'consentRec', 'accomSent', 'accomTxt', 'withdrawn', 'resched', 'infoDone']; // candidate progress synced to the database
 const COMBINE_KEYS = ['caseAns', 'caseMode', 'caseFile', 'consentRec', 'accomSent', 'accomTxt', 'withdrawn', 'resched', 'done']; // the subset a combine link may change
@@ -71,7 +71,8 @@ export class PeakCombine extends React.Component<any, any> {
     oc: {open:false, hire:'Alexis Grant', period:'d90', vals:{}, saved:''}, ocRows: {},
     weightsRole: DEFAULT_ROLE, weightsByRole: null,
     bankItemId: null, bankDraft: null, bankEdits: {}, bankSaved: '',
-    schools: null, taStages: null, callEvalPrompt: null, schoolsDraft: null, stagesDraft: null, promptOpen: false, remindMsg: '',
+    schools: null, taStages: null, callEvalPrompt: null, nmfEmail: null, nmfDraft: null, nmfOpen: false, schoolsDraft: null, stagesDraft: null, promptOpen: false, remindMsg: '',
+    nmf: null,   // the open "not moving forward" draft: { id, k, version, subject, body, busy, err }
     board: {job:'', newRole:DEFAULT_ROLE, newProgram:'', newCustom:'', open:false, msg:''}, taLocal: {}, posting: null, postMsg: '',
     jp: {open:false, q:'', showClosed:false}, jsOpen: false, postOpen: false, strandedOpen: false, moveTo: 'Initial interview', startDraft: {}, jobOver: {}, theme: 'dark', locFocus: false, locRemote: [],
     pub: {status:'loading', data:null, form:{name:'',email:'',phone:'',loc:'',linkedin:'',consent:false}, msg:'', busy:false, link:''},
@@ -199,6 +200,7 @@ export class PeakCombine extends React.Component<any, any> {
     if (!('schools' in dirty)) o.schools = Array.isArray(S.schools) ? S.schools : null;
     if (!('taStages' in dirty)) o.taStages = Array.isArray(S.taStages) && S.taStages.length ? S.taStages : null;
     if (!('callEvalPrompt' in dirty)) o.callEvalPrompt = (typeof S.callEvalPrompt === 'string' && S.callEvalPrompt.trim()) ? S.callEvalPrompt : null;
+    if (!('nmfEmail' in dirty)) o.nmfEmail = (S.nmfEmail && typeof S.nmfEmail === 'object') ? S.nmfEmail : null;
     if (V.jobs && V.jobs.length && !V.jobs.some(j => j.id === st.board.job)) o.board = {...st.board, job: V.jobs[0].id};
     o.ocRows = {}; o.accomState = {}; o.deactivated = {}; o.decisions = []; o.scheduled = []; o.invited = [];
     const evals = V.users.filter(u => u.active && u.roles.includes('evaluator'));
@@ -464,6 +466,73 @@ export class PeakCombine extends React.Component<any, any> {
     if (r.ok && hired && job) { await this.write(() => this.live.updateJob(job.id, {status:'Filled'}), 'board'); this.live.audit('Hired \u2014 ' + c.name + ' \u00b7 ' + job.label + ' marked Filled'); }
     if (r.ok) this.setState({startDraft:{...(this.state.startDraft || {}), [c.id]:''}});
   }
+  // Move a candidate to any stage by hand, including back out of "Not moving forward" or "Hired".
+  // The parked decision, the "told them" record and any start date are cleared, so the card asks for a
+  // fresh decision rather than showing a stale one. Leaving Hired reopens the job it filled.
+  async moveCard(c, stage, from, job) {
+    if (!stage || stage === from) return;
+    if (!LIVE_ENABLED) {
+      const cur = this.state.taLocal[c.id] || {};
+      const jobOver = (from === 'Hired' && job) ? {...this.state.jobOver, [job.id]:'Open'} : this.state.jobOver;
+      this.setState({taLocal:{...this.state.taLocal, [c.id]:{...cur, stage, decision:null, reason:null, informedAt:null, startDate:null}}, jobOver});
+      return;
+    }
+    const r = await this.write(() => this.live.reopen(c.id, stage), 'board');
+    if (!r.ok) return;
+    if (from === 'Hired' && job && job.status === 'Filled') {
+      await this.write(() => this.live.updateJob(job.id, {status:'Open'}), 'board');
+      this.live.audit('Reopened ' + job.label + ' \u2014 ' + c.name + ' moved out of Hired');
+    }
+    this.live.audit('Moved ' + c.name + ' from \u201c' + from + '\u201d to \u201c' + stage + '\u201d');
+  }
+
+  // ---- telling a candidate they are not moving forward ----
+  // Two saved versions (interviewed / cut before an interview), both editable in Settings. The draft opens
+  // with the tokens already filled from the candidate record; staff edit it and send, or record a phone call.
+  nmfTemplates() {
+    const saved = this.state.nmfEmail || {};
+    const merge = k => ({...DEFAULT_NMF_EMAIL[k], ...((saved[k] && typeof saved[k] === 'object') ? saved[k] : {})});
+    return { interviewed: merge('interviewed'), early: merge('early') };
+  }
+  nmfVars(c) {
+    const name = String((c && c.name) || '').trim();
+    return { name, first: name.split(/\s+/)[0] || '', position: (c && c.role) || '', program: (c && c.program) || '', sender: (this.state.user && this.state.user.name) || '' };
+  }
+  openNmf(c, k, version) {
+    const v = version || (reachedInterview(c, { transcripts: ((c && c.transcripts) || []).length, evaluations: (c && c.evalCount) || 0 }) ? 'interviewed' : 'early');
+    const t = this.nmfTemplates()[v], vars = this.nmfVars(c);
+    this.setState({nmf: {id: c.id, k, version: v, subject: fillTokens(t.subject, vars), body: fillTokens(t.body, vars), busy: false, err: '', noEmail: !/@/.test(String(c.email || ''))}});
+  }
+  // Switching version rewrites the draft, so warn rather than silently discard edits.
+  switchNmf(c, version) {
+    const n = this.state.nmf; if (!n) return;
+    const t = this.nmfTemplates()[version], vars = this.nmfVars(c);
+    const edited = n.body !== fillTokens(this.nmfTemplates()[n.version].body, vars);
+    if (edited && typeof window !== 'undefined' && !window.confirm('Switching versions replaces what you have written. Continue?')) return;
+    this.setState({nmf: {...n, version, subject: fillTokens(t.subject, vars), body: fillTokens(t.body, vars), err: ''}});
+  }
+  setNmf(patch) { const n = this.state.nmf; if (n) this.setState({nmf: {...n, ...patch, err: ''}}); }
+  closeNmf() { this.setState({nmf: null}); }
+  // Send the edited draft, then move the card. A failed send leaves the card where it is, draft intact.
+  async sendNmf(c, job) {
+    const n = this.state.nmf; if (!n || n.busy) return;
+    this.setState({nmf: {...n, busy: true, err: ''}});
+    if (LIVE_ENABLED) {
+      try { await this.live.notifyNmf(c.id, 'email', {subject: n.subject, body: n.body}); }
+      catch (e) { this.setState({nmf: {...this.state.nmf, busy: false, err: (e && e.message) || String(e)}}); return; }
+    }
+    this.setState({nmf: null});
+    await this.inform(c, n.k, job);
+  }
+  // Staff phoned them: record the call, send nothing, move the card.
+  async callNmf(c, k, job) {
+    if (LIVE_ENABLED) {
+      const r = await this.write(() => this.live.notifyNmf(c.id, 'called', null), 'board');
+      if (!r.ok) return;
+    }
+    await this.inform(c, k, job);
+  }
+
   async moveStranded(ids, stage) {
     if (!ids.length) return;
     if (!LIVE_ENABLED) { const t = {...this.state.taLocal}; ids.forEach(id => { t[id] = {...(t[id] || {}), stage, decision:null}; }); this.setState({taLocal:t, strandedOpen:false}); return; }
@@ -1178,6 +1247,17 @@ export class PeakCombine extends React.Component<any, any> {
     const parseLines = t => String(t || '').split('\n').map(x => x.trim()).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i);
     v.schoolsTxt = st.schoolsDraft != null ? st.schoolsDraft : schoolsList.join('\n'); v.setSchoolsTxt = e => this.setState({schoolsDraft:e.target.value}); v.commitSchools = () => { if (this.state.schoolsDraft == null) return; this.setState({schools:parseLines(this.state.schoolsDraft), schoolsDraft:null}); };
     v.stageList = TA_STAGES.map(s => ({name:s.name, sub:s.sub || ''}));
+    // The two saved "not moving forward" messages. Edited here with the tokens intact; the draft that opens
+    // from a card has them filled in, so editing a draft changes that one send and never the saved wording.
+    const nmfT = this.nmfTemplates();
+    const setNmfT = (which, field) => e => this.setState({nmfEmail: {...this.nmfTemplates(), [which]: {...this.nmfTemplates()[which], [field]: e.target.value}}});
+    v.nmfTokens = NMF_TOKENS.join('  ');
+    v.nmfTplInterviewedSubject = nmfT.interviewed.subject; v.setNmfTplInterviewedSubject = setNmfT('interviewed', 'subject');
+    v.nmfTplInterviewedBody = nmfT.interviewed.body; v.setNmfTplInterviewedBody = setNmfT('interviewed', 'body');
+    v.nmfTplEarlySubject = nmfT.early.subject; v.setNmfTplEarlySubject = setNmfT('early', 'subject');
+    v.nmfTplEarlyBody = nmfT.early.body; v.setNmfTplEarlyBody = setNmfT('early', 'body');
+    v.nmfTplIsDefault = !st.nmfEmail;
+    v.resetNmfTpl = () => this.setState({nmfEmail: null});
     v.remindNow = () => this.remindNow(); v.remindMsg = st.remindMsg || ''; v.canRemind = LIVE_ENABLED && isMgr;
     v.settingsEditable = isAdminRole || isLead || isMgr; v.canEditCore = isAdminRole || isLead;
     v.auditRows = [...st.decisions.map(d => ({t:d.t, who:d.by, what:'Recorded decision: ' + d.decision + ' — ' + d.cand})), ...D.audit];
@@ -1324,7 +1404,8 @@ export class PeakCombine extends React.Component<any, any> {
       else if (atAD) { decisionText = 'Decision: send offer letter'; informLabel = 'I sent the offer letter'; }
       else { decisionText = 'Decision: moving to ' + shortStage(k + 1); informLabel = 'I told them they\u2019re moving forward'; }
       const sd = startOf(c);
-      const doneText = k === S_HIRED ? 'Accepted \u00b7 start date ' + (sd ? fmtDate(sd) : 'confirmed') : (reasonOf(c) === 'declined' ? 'Declined the offer' : 'Told they didn\u2019t get it');
+      const howTold = c.nmfContact === 'email' ? ' \u00b7 emailed' : c.nmfContact === 'called' ? ' \u00b7 called' : '';
+      const doneText = k === S_HIRED ? 'Accepted \u00b7 start date ' + (sd ? fmtDate(sd) : 'confirmed') : (reasonOf(c) === 'declined' ? 'Declined the offer' : 'Told they didn\u2019t get it' + howTold);
       return { id:c.id, name:dispName(c), sub:[c.loc && c.loc !== '\u2014' ? c.loc : '', c.assessmentDone ? 'assessment done' : (c.opened ? 'in assessment' : (c.inviteSent ? 'link sent' : ''))].filter(Boolean).join(' \u00b7 '), grade:c.callGrade || '', gradeColor:GRADE_COLOR(c.callGrade), band:c.report ? c.report.band : '', days:daysSince(c.stageChangedAt || c.createdAt),
         needsDecision: !pending && k < S_HIRED, canSkip: k === S_SECOND, pending, done: k >= S_HIRED, isNo,
         fwdLabel: atAD ? 'Send offer letter \u2192' : atOffer ? 'Accepted' : 'Move forward \u2192 ' + shortStage(k + 1), noLabel: atOffer ? 'Declined' : 'Not moving forward',
@@ -1332,11 +1413,47 @@ export class PeakCombine extends React.Component<any, any> {
         showStart: pending && atOffer && !isNo, startDate: (st.startDraft || {})[c.id] || '', setStart: e => this.setState({startDraft:{...(this.state.startDraft || {}), [c.id]:e.target.value}}),
         fwd: () => this.decide(c.id, 'fwd'), skip: () => this.decide(c.id, 'skip'), no: () => this.decide(c.id, 'no'), undo: () => this.decide(c.id, null), inform: () => this.inform(c, k, selJob),
         openProfile: () => this.setState({profileId:c.id, aview:'profile', dec:{rec:null, note:''}, notesDraft:null, trOpen:false, rpItemsOpen:false}),
+        // Move to any stage by hand. The way back out of "Not moving forward" and "Hired", and the fix for a
+        // card sitting in the wrong column: the parked decision and the "told them" record go with the move.
+        canMove: isMgr, curStage: STAGE_NAMES[k],
+        moveOpts: [{id:'', label:'Move to\u2026'}, ...STAGE_NAMES.filter(n => n !== STAGE_NAMES[k]).map(n => ({id:n, label:n}))],
+        move: e => { const to = e.target.value; e.target.value = ''; this.moveCard(c, to, STAGE_NAMES[k], selJob); },
+        // Telling someone they are not moving forward: send the note, or record that you phoned them.
+        // Not at the offer stage, where a "no" means the candidate turned us down.
+        useNmf: isNo && !atOffer,
+        openEmail: () => this.openNmf(c, k),
+        called: () => this.callNmf(c, k, selJob),
         cardBg: pending ? 'var(--c-rgba-245-184-74-09)' : k === S_NMF ? 'var(--c-rgba-160-190-170-04)' : k === S_HIRED ? 'var(--c-rgba-16-185-129-08)' : 'var(--c-hex-0b120e)',
         cardBorder: pending ? '1.5px solid var(--c-rgba-245-184-74-6)' : k === S_HIRED ? '1px solid var(--c-rgba-16-185-129-35)' : '1px solid var(--c-rgba-160-190-170-12)',
         nameColor: k === S_NMF ? 'var(--c-hex-8fa396)' : 'var(--c-hex-e9f0ea)', canAct: isMgr };
     };
     v.boardCols = TA_STAGES.map((s, k) => { const cards = jobCands.filter(c => stageOf(c) === s.name).map(c => mkCard(c, k)); return { name: s.name, sub: s.sub || '', count: String(cards.length), cards, isEmpty: cards.length === 0, empty: k === S_NMF ? 'Candidates land here once you\u2019ve let them know' : k === S_HIRED ? 'Your hire lands here' : 'No candidates in this stage', dim: k === S_NMF, hired: k === S_HIRED, colBg: k === S_NMF ? 'transparent' : 'var(--c-hex-0f1611)', headColor: k === S_NMF ? 'var(--c-hex-8fa396)' : 'var(--c-hex-e9f0ea)' }; });
+    // ---- the "not moving forward" draft, opened from a card ----
+    // Preview and edit before anything is sent: a wrong name or the wrong school going out under Peak's
+    // address is not recoverable. Nothing is sent and the card does not move until "Send" is clicked.
+    const nmfSt = st.nmf;
+    const nmfCand = nmfSt ? (jobCands.find(c => c.id === nmfSt.id) || D.candidates.find(c => c.id === nmfSt.id) || null) : null;
+    v.nmfOpen = !!(nmfSt && nmfCand);
+    if (v.nmfOpen) {
+      v.nmfName = dispName(nmfCand);
+      v.nmfTo = String(nmfCand.email || '').trim();
+      v.nmfNoEmail = !/@/.test(v.nmfTo);
+      v.nmfToText = v.nmfNoEmail ? 'No email address on file \u2014 use \u201cI called them\u201d instead, or add one on their profile.' : 'To: ' + v.nmfTo;
+      v.nmfSubject = nmfSt.subject; v.setNmfSubject = e => this.setNmf({subject: e.target.value});
+      v.nmfBody = nmfSt.body; v.setNmfBody = e => this.setNmf({body: e.target.value});
+      v.nmfVersion = nmfSt.version;
+      v.nmfIsInterviewed = nmfSt.version === 'interviewed';
+      v.nmfVersionText = v.nmfIsInterviewed ? 'Using the version for candidates who interviewed.' : 'Using the shorter version, for candidates cut before an interview.';
+      v.nmfSwitchLabel = v.nmfIsInterviewed ? 'Use the shorter version instead' : 'Use the interview version instead';
+      v.nmfSwitch = () => this.switchNmf(nmfCand, v.nmfIsInterviewed ? 'early' : 'interviewed');
+      v.nmfBusy = !!nmfSt.busy; v.nmfErr = nmfSt.err || '';
+      v.nmfSendLabel = nmfSt.busy ? 'Sending\u2026' : 'Send and close out';
+      v.nmfBlocked = !!nmfSt.busy || v.nmfNoEmail || !String(nmfSt.subject || '').trim() || String(nmfSt.body || '').trim().length < 20;
+      v.nmfSend = () => this.sendNmf(nmfCand, selJob);
+      v.nmfCalled = () => { this.closeNmf(); this.callNmf(nmfCand, nmfSt.k, selJob); };
+      v.nmfCancel = () => this.closeNmf();
+      v.nmfHint = 'Edit anything here before it goes. Nothing is sent, and the card stays put, until you send.';
+    }
     const toNotify = jobCands.filter(c => decisionOf(c)).length, informedEver = jobCands.filter(informedOf).length;
     const inRunning = jobCands.filter(c => { const i = stageIndex(stageOf(c)); return i >= 0 && i < S_HIRED; }).length;
     v.hasToNotify = toNotify > 0; v.toNotifyText = toNotify === 1 ? '1 person still needs to hear from you' : toNotify + ' people still need to hear from you';
@@ -1569,7 +1686,7 @@ export class PeakCombine extends React.Component<any, any> {
       if (this.token && st.done.s3 && !(prevState.done && prevState.done.s3)) this.scoreSoon();
     }
     if (st.mode === 'staff' && st.user) {
-      ['weightsByRole', 'bankSettings', 'retention', 'schools', 'taStages', 'callEvalPrompt', 'bankEdits'].forEach(k => { if (prevState[k] !== st[k] && st[k] != null) this.queueSetting(k, st[k]); });
+      ['weightsByRole', 'bankSettings', 'retention', 'schools', 'taStages', 'callEvalPrompt', 'nmfEmail', 'bankEdits'].forEach(k => { if (prevState[k] !== st[k] && st[k] != null) this.queueSetting(k, st[k]); });
     }
   }
   render() { return <Template V={this.renderVals()} />; }
