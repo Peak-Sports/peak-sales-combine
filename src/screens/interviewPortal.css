@@ -1,0 +1,81 @@
+.ip-root {
+  --ip-mint: #50e2ac;
+  --ip-dim: #a7b5ab;
+  --ip-line: #34473b;
+  color-scheme: dark;
+  min-height: 100vh;
+  padding: clamp(24px, 7vh, 80px) 16px;
+  background: radial-gradient(ellipse at 50% 0%, #123327, transparent 60%), #080d0a;
+  color: #e9f0ea;
+  font: 15px/1.5 'Archivo', system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+.ip-root, .ip-root * { box-sizing: border-box; }
+.ip-shell { margin: auto; max-width: 590px; }
+.ip-shell header, .ip-top, .ip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
+.ip-shell header, .ip-top { justify-content: space-between; }
+.ip-shell header { margin-bottom: 18px; }
+.ip-brand { font-size: 16px; font-weight: 900; letter-spacing: -.02em; }
+.ip-brand span, .ip-kicker { color: var(--ip-mint); }
+.ip-demo { background: #f5b84a; color: #251806; border-radius: 6px; padding: 4px 8px; font-size: 12px; }
+.ip-shell article {
+  border: 1px solid #283d30;
+  padding: clamp(16px, 5vw, 34px);
+  border-radius: 18px;
+  background: #0f1712;
+  box-shadow: 0 18px 46px #0003;
+}
+.ip-kicker { font: 600 11px/1.6 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: .12em; }
+.ip-root h1 { margin: 8px 0; font-size: clamp(25px, 6vw, 34px); line-height: 1.12; letter-spacing: -.025em; }
+.ip-root h2 { margin: 24px 0 6px; font-size: 19px; }
+.ip-root p { margin: 6px 0 14px; color: var(--ip-dim); }
+.ip-root .ip-meta { padding-bottom: 20px; border-bottom: 1px solid #28392f; margin-bottom: 20px; }
+.ip-root button, .ip-root select, .ip-options label { cursor: pointer; }
+.ip-root button, .ip-root a { font-size: 14px; font-weight: 700; }
+.ip-root .ip-link, .ip-root a { color: var(--ip-mint); background: none; padding: 9px 0; border: 0; }
+.ip-root .ip-link:hover { text-decoration: underline; }
+.ip-root .ip-primary {
+  width: 100%;
+  min-height: 48px;
+  background: #10bf86;
+  border: 0;
+  color: #04120b;
+  border-radius: 10px;
+}
+.ip-root .ip-primary:enabled:hover { background: var(--ip-mint); }
+.ip-root button:disabled, .ip-root fieldset:disabled { opacity: .55; cursor: default; }
+.ip-root fieldset { margin: 0; border: 0; padding: 0; min-width: 0; }
+.ip-root legend, .ip-root .ip-choice { color: var(--ip-dim); padding: 0; font-size: 14px; }
+.ip-label { display: block; font-weight: 600; margin-top: 16px; }
+.ip-root select, .ip-root textarea, .ip-options span {
+  display: block;
+  font-size: 16px;
+  color: #e9f0ea;
+  border: 1px solid var(--ip-line);
+  border-radius: 9px;
+  background: #0a120d;
+  width: 100%;
+  padding: 12px;
+  margin-top: 7px;
+}
+.ip-root textarea { resize: vertical; line-height: 1.45; }
+.ip-options { display: grid; gap: 9px; grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); margin: 14px 0 18px; }
+.ip-options label { position: relative; }
+.ip-options input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.ip-options span { margin: 0; text-align: center; font-size: 14px; font-weight: 700; padding: 12px 4px; }
+.ip-options label:hover span { border-color: var(--ip-mint); }
+.ip-options input:checked + span { border-color: var(--ip-mint); background: #144835; color: #a5ffdb; box-shadow: inset 0 0 0 1px var(--ip-mint); }
+.ip-options input:checked + span::before { content: '✓ '; }
+.ip-root :focus-visible, .ip-options input:focus-visible + span { outline: 3px solid #ffcd75; outline-offset: 3px; }
+.ip-root h1:focus { outline: none; }
+.ip-root .ip-confirmed, .ip-root .ip-alert { border: 1px solid #276849; border-radius: 12px; padding: 16px; background: #113022; color: #e4f8ec; }
+.ip-confirmed strong { display: block; margin: 6px 0; font-size: 18px; }
+.ip-root .ip-alert { border-color: #71512d; background: #2a2116; color: #ffd99d; }
+.ip-root footer { margin: 20px auto 0; font-size: 13px; color: var(--ip-dim); text-align: center; }
+@media (max-width: 480px) {
+  .ip-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ip-root .ip-link { min-height: 44px; }
+}
+@media (forced-colors: active) {
+  .ip-options input:checked + span { border: 2px solid Highlight; }
+}

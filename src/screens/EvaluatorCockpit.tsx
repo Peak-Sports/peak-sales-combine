@@ -89,7 +89,7 @@ export function EvaluatorCockpit({ V }: { V: any }) {
                 <div style={{fontFamily: "'JetBrains Mono',monospace", fontSize: "10.5px", fontWeight: "600", letterSpacing: ".14em", textTransform: "uppercase", color: "var(--c-hex-7e9186)", marginBottom: "12px"}}>Standardized objections</div>
                 <div style={{display: "flex", flexDirection: "column", gap: "8px"}}>
                   {(V.objCards ?? []).map((o: any, $index: number) => (<React.Fragment key={$index}>
-                    <div style={{display: "flex", alignItems: "center", gap: "10px", background: "var(--c-hex-0b120e)", border: `1px solid ${o?.border}`, borderRadius: "10px", padding: "11px 14px", cursor: "pointer"}} onClick={o?.toggle} role="button" tabIndex="0">
+                    <div style={{display: "flex", alignItems: "center", gap: "10px", background: "var(--c-hex-0b120e)", border: `1px solid ${o?.border}`, borderRadius: "10px", padding: "11px 14px", cursor: "pointer"}} onClick={o?.toggle} role="button" tabIndex={0}>
                       <span style={{fontFamily: "'JetBrains Mono',monospace", fontSize: "11px", color: o?.mark}}>{o?.tick}</span>
                       <span style={{fontSize: "13.5px", color: "var(--c-hex-d5ded7)"}}>{o?.text}</span>
                     </div>
@@ -100,7 +100,7 @@ export function EvaluatorCockpit({ V }: { V: any }) {
               {V.showCoachCard ? (<>
                 <div style={{background: "var(--c-rgba-16-185-129-06)", border: "1px solid var(--c-rgba-16-185-129-35)", borderRadius: "14px", padding: "20px 22px"}}>
                   <div style={{fontFamily: "'JetBrains Mono',monospace", fontSize: "10.5px", fontWeight: "600", letterSpacing: ".14em", textTransform: "uppercase", color: "var(--c-hex-34d399)", marginBottom: "10px"}}>Coaching instruction — one specific change</div>
-                  <textarea value={(V.coach) ?? ''} onChange={V.setCoach} rows="3" placeholder="e.g. Open with two discovery questions before describing the product." style={{width: "100%", boxSizing: "border-box", background: "var(--c-hex-0b120e)", border: "1px solid var(--c-rgba-160-190-170-18)", borderRadius: "10px", padding: "12px", color: "var(--c-hex-e9f0ea)", fontSize: "13.5px", resize: "vertical"}} />
+                  <textarea value={(V.coach) ?? ''} onChange={V.setCoach} rows={3} placeholder="e.g. Open with two discovery questions before describing the product." style={{width: "100%", boxSizing: "border-box", background: "var(--c-hex-0b120e)", border: "1px solid var(--c-rgba-160-190-170-18)", borderRadius: "10px", padding: "12px", color: "var(--c-hex-e9f0ea)", fontSize: "13.5px", resize: "vertical"}} />
                   <p style={{margin: "10px 0 0", fontSize: "11px", color: "var(--c-hex-5c6b61)", lineHeight: "1.5"}}>The candidate gets five minutes to prepare a second attempt. Improvement after coaching is a major part of the coachability score.</p>
                 </div>
               </>) : null}
@@ -142,11 +142,11 @@ export function EvaluatorCockpit({ V }: { V: any }) {
                 <div style={{background: "var(--c-hex-0f1611)", border: "1px solid var(--c-rgba-160-190-170-13)", borderRadius: "14px", padding: "20px 24px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px"}}>
                   <div>
                     <div style={{fontFamily: "'JetBrains Mono',monospace", fontSize: "10.5px", fontWeight: "600", letterSpacing: ".14em", textTransform: "uppercase", color: "var(--c-hex-7e9186)", marginBottom: "8px"}}>Structured notes</div>
-                    <textarea value={(V.notes) ?? ''} onChange={V.setNotes} rows="4" placeholder="Observable behavior only — what was said and done." style={{width: "100%", boxSizing: "border-box", background: "var(--c-hex-0b120e)", border: "1px solid var(--c-rgba-160-190-170-18)", borderRadius: "10px", padding: "12px", color: "var(--c-hex-e9f0ea)", fontSize: "13px", resize: "vertical"}} />
+                    <textarea value={(V.notes) ?? ''} onChange={V.setNotes} rows={4} placeholder="Observable behavior only — what was said and done." style={{width: "100%", boxSizing: "border-box", background: "var(--c-hex-0b120e)", border: "1px solid var(--c-rgba-160-190-170-18)", borderRadius: "10px", padding: "12px", color: "var(--c-hex-e9f0ea)", fontSize: "13px", resize: "vertical"}} />
                   </div>
                   <div>
                     <div style={{fontFamily: "'JetBrains Mono',monospace", fontSize: "10.5px", fontWeight: "600", letterSpacing: ".14em", textTransform: "uppercase", color: "var(--c-hex-7e9186)", marginBottom: "8px"}}>Evidence citation</div>
-                    <textarea value={(V.cite) ?? ''} onChange={V.setCite} rows="4" placeholder="Quote or timestamp the moment that supports each rating." style={{width: "100%", boxSizing: "border-box", background: "var(--c-hex-0b120e)", border: "1px solid var(--c-rgba-160-190-170-18)", borderRadius: "10px", padding: "12px", color: "var(--c-hex-e9f0ea)", fontSize: "13px", resize: "vertical"}} />
+                    <textarea value={(V.cite) ?? ''} onChange={V.setCite} rows={4} placeholder="Quote or timestamp the moment that supports each rating." style={{width: "100%", boxSizing: "border-box", background: "var(--c-hex-0b120e)", border: "1px solid var(--c-rgba-160-190-170-18)", borderRadius: "10px", padding: "12px", color: "var(--c-hex-e9f0ea)", fontSize: "13px", resize: "vertical"}} />
                   </div>
                 </div>
               </>) : null}
@@ -248,7 +248,7 @@ export function EvaluatorCockpit({ V }: { V: any }) {
             <div style={{display: "flex", flexDirection: "column", gap: "14px"}}>
               <div style={{background: "var(--c-hex-0f1611)", border: "1px solid var(--c-rgba-160-190-170-13)", borderRadius: "14px", padding: "22px 24px"}}>
                 <div style={{fontFamily: "'JetBrains Mono',monospace", fontSize: "10.5px", fontWeight: "600", letterSpacing: ".14em", textTransform: "uppercase", color: "var(--c-hex-7e9186)", marginBottom: "8px"}}>Structured notes</div>
-                <textarea value={(V.ivNotes) ?? ''} onChange={V.setIvNotes} rows="6" placeholder="Observable behavior and direct quotes only — no impressions of personality or fit." style={{width: "100%", boxSizing: "border-box", background: "var(--c-hex-0b120e)", border: "1px solid var(--c-rgba-160-190-170-18)", borderRadius: "10px", padding: "12px", color: "var(--c-hex-e9f0ea)", fontSize: "13px", resize: "vertical"}} />
+                <textarea value={(V.ivNotes) ?? ''} onChange={V.setIvNotes} rows={6} placeholder="Observable behavior and direct quotes only — no impressions of personality or fit." style={{width: "100%", boxSizing: "border-box", background: "var(--c-hex-0b120e)", border: "1px solid var(--c-rgba-160-190-170-18)", borderRadius: "10px", padding: "12px", color: "var(--c-hex-e9f0ea)", fontSize: "13px", resize: "vertical"}} />
               </div>
               <div style={{background: "var(--c-hex-0f1611)", border: "1px solid var(--c-rgba-160-190-170-13)", borderRadius: "14px", padding: "22px 24px"}}>
                 <div style={{fontFamily: "'JetBrains Mono',monospace", fontSize: "10.5px", fontWeight: "600", letterSpacing: ".14em", textTransform: "uppercase", color: "var(--c-hex-7e9186)", marginBottom: "8px"}}>Submit</div>

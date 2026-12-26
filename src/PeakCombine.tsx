@@ -10,6 +10,7 @@ import { DEFAULT_SCHOOLS, DEFAULT_TA_STAGES, DEFAULT_CALL_PROMPT, DEFAULT_NMF_EM
 import { cityMatches, placeSearch } from './data/cities';
 const ENVX = (import.meta && import.meta.env) || {};
 
+const interviewsEnabled = !LIVE_ENABLED || ENVX.VITE_INTERVIEW_SCHEDULING === 'true';
 const STORAGE_KEY = 'peak-sales-combine-v3';
 const TRANSIENT = ['timer', 'login', 'busy', 'flash', 'pw1', 'pw2', 'pwMsg', 'pwSetup', 'saveErr', 'resumeMsg', 'caseMsg', 'pub', 'schoolsDraft', 'stagesDraft', 'remindMsg', 'posting', 'postMsg', 'bkTemp', 'locFocus', 'locRemote', 'startDraft', 'nmf']; // never persisted
 const UI_KEYS = ['blind', 'weightsRole', 'vPeriod', 'theme']; // the only local state kept between visits in live mode
@@ -685,6 +686,7 @@ export class PeakCombine extends React.Component<any, any> {
     else if (v.isStaff) {
       const A = (label, id, alias) => tab(label, () => this.setState({aview:id}), st.aview === id || (alias || []).includes(st.aview));
       const T = [A('Funnel','funnel'), A('Pipeline','pipe',['profile','compare','appreview']), A('Jobs','board')];
+      if (isMgr && interviewsEnabled) T.push(A('Interviews','interviews'));
       if (isMgr) T.push(A('Schedule','schedule'));
       if (isMgr) T.push(A('Inbox','inbox'));
       T.push(A('Decisions','decisions'));
@@ -998,6 +1000,7 @@ export class PeakCombine extends React.Component<any, any> {
     v.vFunnel = st.aview==='funnel'; v.vPipe = st.aview==='pipe'; v.vProfile = st.aview==='profile'; v.vCompare = st.aview==='compare';
     v.vBank = st.aview==='bank'; v.vWeights = st.aview==='weights'; v.vCalib = st.aview==='calib'; v.vValid = st.aview==='valid';
     v.vRoadmap = st.aview==='roadmap'; v.vSettings = st.aview==='settings';
+    v.vInterviews = isMgr && interviewsEnabled && st.aview === 'interviews';
     v.vSchedule = st.aview === 'schedule'; v.vDecisions = st.aview === 'decisions'; v.vUsers = st.aview === 'users'; v.vInbox = st.aview === 'inbox'; v.vAppReview = st.aview === 'appreview';
     v.goPipe = () => this.setState({aview:'pipe'});
     const total = (D.funnel[0]||{}).n || 1;

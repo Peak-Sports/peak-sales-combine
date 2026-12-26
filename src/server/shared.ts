@@ -19,7 +19,7 @@ export async function staffFromRequest(req, sb) {
   const { data, error } = await sb.auth.getUser(token);
   if (error || !data || !data.user || !data.user.email) return null;
   const { data: staff } = await sb.from('staff').select('*').ilike('email', data.user.email).eq('active', true).maybeSingle();
-  return staff || null;
+  return staff && staff.email.toLowerCase() === data.user.email.toLowerCase() ? staff : null;
 }
 
 export function appUrl() {
@@ -37,7 +37,7 @@ export function send(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-export async function sendEmail({ to, subject, html, text, attachments, cc }) {
+export async function sendEmail({ to, subject, html, text, attachments, cc, idempotencyKey = undefined }) {
   const key = process.env.RESEND_API_KEY;
   if (!key) throw new Error('Email is not configured yet (RESEND_API_KEY missing). Use "Copy link" instead.');
   const from = process.env.MAIL_FROM || 'Peak Sales Combine <combine@peaksportscareers.com>';
@@ -46,7 +46,7 @@ export async function sendEmail({ to, subject, html, text, attachments, cc }) {
   if (attachments && attachments.length) payload.attachments = attachments; // [{ filename, content (base64) }]
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
-    headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' },
+    headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json', ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}) },
     body: JSON.stringify(payload)
   });
   if (!r.ok) {

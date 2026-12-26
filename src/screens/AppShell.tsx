@@ -9,7 +9,7 @@ import { StaffDashboard } from './StaffDashboard';
 
 export function AppShell({ V }: { V: any }) {
   return V.inApp ? (<>
-    <header style={{display: "flex", alignItems: "center", gap: "18px", flexWrap: "wrap", padding: "14px 28px", borderBottom: "1px solid var(--c-rgba-160-190-170-12)", background: "var(--c-hex-0b110d)", position: "sticky", top: "0", zIndex: "50"}}>
+    <header className={V.vInterviews ? "interview-header" : undefined} style={{display: "flex", alignItems: "center", gap: "18px", flexWrap: "wrap", padding: "14px 28px", borderBottom: "1px solid var(--c-rgba-160-190-170-12)", background: "var(--c-hex-0b110d)", position: "sticky", top: "0", zIndex: "50"}}>
       <div style={{display: "flex", alignItems: "center", gap: "12px", cursor: "pointer"}} onClick={V.exitRole} title="Back to account picker">
         <img src="/assets/peak-logo.png" alt="Peak" style={{width: "34px", height: "auto"}} />
         <div>

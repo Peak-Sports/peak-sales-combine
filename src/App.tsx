@@ -1,3 +1,6 @@
+import { InterviewPortal } from './screens/InterviewPortal';
+import { portalRequest } from './data/interviewClient';
+import { LIVE_ENABLED } from './data/live';
 import { PeakCombine } from './PeakCombine';
 
 // Demo switches live in the URL so any screen can be deep-linked:
@@ -8,6 +11,12 @@ import { PeakCombine } from './PeakCombine';
 //   ?reset=1                                                     clears saved demo progress (localStorage)
 export default function App() {
   const q = new URLSearchParams(window.location.search);
+  const fragment = new URLSearchParams(window.location.hash.slice(1));
+  const feedback = fragment.has('interviewFeedback');
+  const token = fragment.get(feedback ? 'interviewFeedback' : 'interview');
+  if (token !== null) {
+    return <InterviewPortal token={token} feedback={feedback} request={portalRequest} demo={!LIVE_ENABLED} />;
+  }
   return (
     <PeakCombine
       defaultRole={q.get('role') ?? 'entry'}

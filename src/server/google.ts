@@ -9,19 +9,24 @@ export function googleConfigured() {
   return !!(process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL && process.env.GOOGLE_PRIVATE_KEY && process.env.GOOGLE_CALENDAR_OWNER);
 }
 
+export const calendarOwnerId = () => process.env.GOOGLE_CALENDAR_ID || 'primary';
+
 const b64url = (s) => Buffer.from(s).toString('base64').replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
 
-async function accessToken() {
+// Keep existing session invitations on the original scope. Only the interview
+// availability check needs the additional Workspace FreeBusy grant.
+export async function accessToken(freeBusy = false) {
   const iss = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
   const sub = process.env.GOOGLE_CALENDAR_OWNER;
   const key = String(process.env.GOOGLE_PRIVATE_KEY || '').replace(/\\n/g, '\n');
   const now = Math.floor(Date.now() / 1000);
   const header = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
-  const claims = b64url(JSON.stringify({ iss, sub, scope: 'https://www.googleapis.com/auth/calendar.events', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 }));
+  const scope = freeBusy ? 'https://www.googleapis.com/auth/calendar.events.freebusy' : 'https://www.googleapis.com/auth/calendar.events';
+  const claims = b64url(JSON.stringify({ iss, sub, scope, aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 }));
   const signature = crypto.createSign('RSA-SHA256').update(header + '.' + claims).sign(key);
   const jwt = header + '.' + claims + '.' + b64url(signature);
   const r = await fetch('https://oauth2.googleapis.com/token', {
-    method: 'POST',
+    method: 'POST', signal: AbortSignal.timeout(8000),
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: 'grant_type=' + encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer') + '&assertion=' + jwt
   });
@@ -33,7 +38,7 @@ async function accessToken() {
 // Creates the event and sends Google Calendar invitations to every attendee. Returns { id, meetLink, htmlLink }.
 export async function createCalendarEvent({ summary, description, start, end, attendees, location, requestId }) {
   const token = await accessToken();
-  const calendarId = process.env.GOOGLE_CALENDAR_ID || 'primary';
+  const calendarId = calendarOwnerId();
   const body: any = {
     summary, description,
     start: { dateTime: new Date(start).toISOString() },
@@ -54,8 +59,8 @@ export async function createCalendarEvent({ summary, description, start, end, at
 export async function deleteCalendarEvent(eventId) {
   if (!eventId) return;
   const token = await accessToken();
-  const calendarId = process.env.GOOGLE_CALENDAR_ID || 'primary';
+  const calendarId = calendarOwnerId();
   const url = 'https://www.googleapis.com/calendar/v3/calendars/' + encodeURIComponent(calendarId) + '/events/' + encodeURIComponent(eventId) + '?sendUpdates=all';
-  const r = await fetch(url, { method: 'DELETE', headers: { authorization: 'Bearer ' + token } });
+  const r = await fetch(url, { method: 'DELETE', signal: AbortSignal.timeout(8000), headers: { authorization: 'Bearer ' + token } });
   if (!r.ok && r.status !== 404 && r.status !== 410) throw new Error('Google Calendar: could not remove the event (' + r.status + ')');
 }

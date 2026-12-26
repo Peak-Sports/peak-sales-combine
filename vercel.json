@@ -6,12 +6,14 @@
     }
   ],
   "crons": [
+    { "path": "/api/interviews", "schedule": "15 * * * *" },
     { "path": "/api/remind", "schedule": "0 * * * *" }
   ],
   "functions": {
     "api/transcript.ts": { "maxDuration": 60 },
     "api/resume.ts": { "maxDuration": 60 },
     "api/notify.ts": { "maxDuration": 30 },
+    "api/interviews.ts": { "maxDuration": 60 },
     "api/session.ts": { "maxDuration": 30 },
     "api/remind.ts": { "maxDuration": 60 },
     "api/apply.ts": { "maxDuration": 30 }

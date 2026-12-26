@@ -1,6 +1,9 @@
 // StaffDashboard — generated from the Peak Sales Combine prototype template. Plain React; edit freely.
 // V is the view-model returned by PeakCombine.renderVals(): values, lists, and event handlers.
 import React from 'react';
+import { InterviewDesk } from './InterviewDesk';
+import { managerRequest } from '../data/interviewClient';
+import { LIVE_ENABLED } from '../data/live';
 
 const INPUT = {width: "100%", boxSizing: "border-box", background: "var(--c-hex-0b120e)", border: "1px solid var(--c-rgba-160-190-170-18)", borderRadius: "10px", padding: "11px 12px", color: "var(--c-hex-e9f0ea)", fontSize: "13px"} as any;
 const MONO_LABEL = {fontFamily: "'JetBrains Mono',monospace", fontSize: "10px", letterSpacing: ".12em", textTransform: "uppercase", color: "var(--c-hex-7e9186)"} as any;
@@ -16,6 +19,7 @@ const GHOST_BTN = {background: "transparent", color: "var(--c-hex-a7b5ab)", bord
 export function StaffDashboard({ V }: { V: any }) {
   return V.isStaff ? (<>
     <main style={{flex: "1", width: "100%", maxWidth: "1280px", margin: "0 auto", padding: "32px 28px 80px", boxSizing: "border-box"}}>
+      {V.vInterviews && <InterviewDesk request={managerRequest} demo={!LIVE_ENABLED} />}
       {V.vFunnel ? (<>
         <div style={{animation: "fadeUp .35s ease both"}}>
           <h1 style={{margin: "0 0 24px", fontSize: "30px", fontWeight: "900", letterSpacing: "-.015em"}}>Recruiting funnel</h1>
@@ -1026,7 +1030,7 @@ export function StaffDashboard({ V }: { V: any }) {
                         <button onClick={b?.on} style={{background: b?.bg, color: b?.fg, border: `1px solid ${b?.border}`, borderRadius: "10px", padding: "10px 16px", fontSize: "12.5px", fontWeight: "800", cursor: "pointer"}}>{b?.label}</button>
                       </React.Fragment>))}
                     </div>
-                    <textarea value={(V.decNote) ?? ''} onChange={V.setDecNote} rows="3" placeholder="Required — the evidence this decision rests on: exercises, interview answers, evaluator agreement." style={{width: "100%", boxSizing: "border-box", background: "var(--c-hex-0b120e)", border: "1px solid var(--c-rgba-160-190-170-18)", borderRadius: "10px", padding: "12px", color: "var(--c-hex-e9f0ea)", fontSize: "13px", resize: "vertical"}} />
+                    <textarea value={(V.decNote) ?? ''} onChange={V.setDecNote} rows={3} placeholder="Required — the evidence this decision rests on: exercises, interview answers, evaluator agreement." style={{width: "100%", boxSizing: "border-box", background: "var(--c-hex-0b120e)", border: "1px solid var(--c-rgba-160-190-170-18)", borderRadius: "10px", padding: "12px", color: "var(--c-hex-e9f0ea)", fontSize: "13px", resize: "vertical"}} />
                     <button onClick={V.recordDecision} disabled={!!(V.decBlocked)} style={{background: V.decBtnBg, color: "var(--c-hex-04120b)", border: "none", borderRadius: "10px", padding: "11px 18px", fontSize: "13px", fontWeight: "800", cursor: "pointer", marginTop: "10px"}}>Record decision</button>
                   </>) : null}
                   {V.decReadOnly ? (<>
@@ -1117,7 +1121,7 @@ export function StaffDashboard({ V }: { V: any }) {
           <div style={{display: "grid", gridTemplateColumns: "320px 1fr", gap: "20px", alignItems: "start"}}>
             <div style={{display: "flex", flexDirection: "column", gap: "8px"}}>
               {(V.bankList ?? []).map((b: any, $index: number) => (<React.Fragment key={$index}>
-                <div onClick={b?.pick} role="button" tabIndex="0" style={{display: "flex", alignItems: "center", gap: "12px", background: b?.bg, border: `1px solid ${b?.border}`, borderRadius: "12px", padding: "14px 16px", cursor: "pointer"}}>
+                <div onClick={b?.pick} role="button" tabIndex={0} style={{display: "flex", alignItems: "center", gap: "12px", background: b?.bg, border: `1px solid ${b?.border}`, borderRadius: "12px", padding: "14px 16px", cursor: "pointer"}}>
                   <span style={{fontFamily: "'JetBrains Mono',monospace", fontSize: "11px", color: "var(--c-hex-7e9186)"}}>{b?.num}</span>
                   <span style={{flex: "1", fontSize: "13.5px", fontWeight: "700"}}>{b?.title}</span>
                   {b?.edited ? (<span style={{fontFamily: "'JetBrains Mono',monospace", fontSize: "10px", color: "var(--c-hex-f5b84a)", background: "var(--c-rgba-245-184-74-12)", padding: "3px 8px", borderRadius: "99px"}}>edited</span>) : null}
