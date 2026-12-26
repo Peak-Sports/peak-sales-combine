@@ -10,6 +10,7 @@ import { DEFAULT_SCHOOLS, DEFAULT_TA_STAGES, DEFAULT_CALL_PROMPT, DEFAULT_NMF_EM
 import { cityMatches, placeSearch } from './data/cities';
 const ENVX = (import.meta && import.meta.env) || {};
 
+const talentEnabled = !LIVE_ENABLED || ENVX.VITE_TALENT_POOL === 'true';
 const interviewsEnabled = !LIVE_ENABLED || ENVX.VITE_INTERVIEW_SCHEDULING === 'true';
 const STORAGE_KEY = 'peak-sales-combine-v3';
 const TRANSIENT = ['timer', 'login', 'busy', 'flash', 'pw1', 'pw2', 'pwMsg', 'pwSetup', 'saveErr', 'resumeMsg', 'caseMsg', 'pub', 'schoolsDraft', 'stagesDraft', 'remindMsg', 'posting', 'postMsg', 'bkTemp', 'locFocus', 'locRemote', 'startDraft', 'nmf']; // never persisted
@@ -686,6 +687,7 @@ export class PeakCombine extends React.Component<any, any> {
     else if (v.isStaff) {
       const A = (label, id, alias) => tab(label, () => this.setState({aview:id}), st.aview === id || (alias || []).includes(st.aview));
       const T = [A('Funnel','funnel'), A('Pipeline','pipe',['profile','compare','appreview']), A('Jobs','board')];
+      if (isMgr && talentEnabled) T.push(A('Talent Pool','talent'));
       if (isMgr && interviewsEnabled) T.push(A('Interviews','interviews'));
       if (isMgr) T.push(A('Schedule','schedule'));
       if (isMgr) T.push(A('Inbox','inbox'));
@@ -1000,6 +1002,13 @@ export class PeakCombine extends React.Component<any, any> {
     v.vFunnel = st.aview==='funnel'; v.vPipe = st.aview==='pipe'; v.vProfile = st.aview==='profile'; v.vCompare = st.aview==='compare';
     v.vBank = st.aview==='bank'; v.vWeights = st.aview==='weights'; v.vCalib = st.aview==='calib'; v.vValid = st.aview==='valid';
     v.vRoadmap = st.aview==='roadmap'; v.vSettings = st.aview==='settings';
+    v.vTalent = isMgr && talentEnabled && st.aview === 'talent';
+    v.openTalentJob = jobId => {
+      if (!LIVE_ENABLED || !v.vTalent) return;
+      this.live.refreshSoon();
+      this.setState({aview:'board', board:{...this.state.board, job:jobId, open:false, msg:''},
+        jp:{...this.state.jp, open:false, q:''}, jsOpen:false, strandedOpen:false});
+    };
     v.vInterviews = isMgr && interviewsEnabled && st.aview === 'interviews';
     v.vSchedule = st.aview === 'schedule'; v.vDecisions = st.aview === 'decisions'; v.vUsers = st.aview === 'users'; v.vInbox = st.aview === 'inbox'; v.vAppReview = st.aview === 'appreview';
     v.goPipe = () => this.setState({aview:'pipe'});
@@ -1102,7 +1111,7 @@ export class PeakCombine extends React.Component<any, any> {
     v.pDetails = [
       {label:'Email', val:dash(p.email)}, {label:'Phone', val:dash(p.phone)}, {label:'Location', val:dash(p.loc)}, {label:'School / organization', val:dash(p.schoolTxt != null ? p.schoolTxt : p.school)},
       {label:'Hiring for', val:dash(p.program)}, {label:'Work authorization', val: p.auth === true ? 'Yes' : p.auth === false ? 'No' : '\u2014'},
-      {label:'Entered as', val: p.source === 'self' ? 'Applied via ' + (p.sourceLabel || 'job link') + (p.campaign ? ' \u00b7 ' + p.campaign : '') + (p.adContent ? ' \u00b7 ' + p.adContent : '') : p.source === 'manual' ? 'Added manually' : p.track === 'info' ? 'Details-only link' : 'Assessment link'}, {label:'Added', val: p.createdAt ? fmtDate(p.createdAt) : '\u2014'}
+      {label:'Entered as', val: p.source === 'self' ? 'Applied via ' + (p.sourceLabel || 'job link') + (p.campaign ? ' \u00b7 ' + p.campaign : '') + (p.adContent ? ' \u00b7 ' + p.adContent : '') : p.source === 'talent_pool' ? 'Talent pool' : p.source === 'manual' ? 'Added manually' : p.track === 'info' ? 'Details-only link' : 'Assessment link'}, {label:'Added', val: p.createdAt ? fmtDate(p.createdAt) : '\u2014'}
     ];
     v.pLinkedin = p.linkedin || ''; v.pLinkedinHref = p.linkedin ? (/^https?:/.test(p.linkedin) ? p.linkedin : 'https://' + p.linkedin) : '';
     v.pResumeName = p.resumeName || ''; v.pHasResume = !!p.resumePath; v.openResume = () => this.openFile(p.id, p.resumePath);
@@ -1555,7 +1564,7 @@ export class PeakCombine extends React.Component<any, any> {
       v.ncLinkLabel = (nc.track || 'assessment') === 'info' ? 'details link' : 'assessment link';
       v.ncSaved = nc.saved || ''; v.ncSavedColor = /^Could not/.test(nc.saved || '') ? RED : GL;
       v.pipeEmpty = v.isStaff && D.candidates.length === 0;
-      v.pipeRows = v.pipeRows.map((row, i) => { const c = D.candidates[i]; if (!c) return row; const info = c.track === 'info'; return {...row, stageLabel: c.stageLabel, dSub: st.blind ? row.dSub : ((c.loc && c.loc !== '\u2014' ? c.loc + ' \u00b7 ' : '') + c.email), canReview:false, showInvite: isMgr && !c.withdrawn && !c.done.s3 && !(info && c.infoDone), showUpgrade: isMgr && !c.withdrawn && (info || c.source === 'manual') && !c.done.s3, upgradeTxt: info ? 'Send assessment link' : 'Email assessment link', resendTxt: (c.inviteSent ? 'Resend ' : 'Email ') + (info ? 'details link' : 'link'), resend: () => this.sendInviteTo(c), copy: () => this.copyLinkFor(c), upgrade: () => this.sendInviteTo(c, 'assessment'), flash: st.flash[c.id] || '', inviteState: c.inviteState + (c.resendRequested ? ' \u00b7 new link requested' : ''), inviteColor: (c.resendRequested || c.expired) ? AMB : c.opened ? GL : 'var(--c-hex-8fa396)', tag: c.source === 'self' ? 'Applied via ' + (c.sourceLabel || 'job link') + (c.campaign ? ' \u00b7 ' + c.campaign : '') : c.source === 'manual' ? 'Added manually' : info ? 'Details-only link' : '', hasResume: !!c.resumePath, grade: c.callGrade || '', gradeColor: GRADE_COLOR(c.callGrade), boardStage: c.stageTxt || ''}; });
+      v.pipeRows = v.pipeRows.map((row, i) => { const c = D.candidates[i]; if (!c) return row; const info = c.track === 'info'; return {...row, stageLabel: c.stageLabel, dSub: st.blind ? row.dSub : ((c.loc && c.loc !== '\u2014' ? c.loc + ' \u00b7 ' : '') + c.email), canReview:false, showInvite: isMgr && !c.withdrawn && !c.done.s3 && !(info && c.infoDone), showUpgrade: isMgr && !c.withdrawn && (info || c.source === 'manual') && !c.done.s3, upgradeTxt: info ? 'Send assessment link' : 'Email assessment link', resendTxt: (c.inviteSent ? 'Resend ' : 'Email ') + (info ? 'details link' : 'link'), resend: () => this.sendInviteTo(c), copy: () => this.copyLinkFor(c), upgrade: () => this.sendInviteTo(c, 'assessment'), flash: st.flash[c.id] || '', inviteState: c.inviteState + (c.resendRequested ? ' \u00b7 new link requested' : ''), inviteColor: (c.resendRequested || c.expired) ? AMB : c.opened ? GL : 'var(--c-hex-8fa396)', tag: c.source === 'self' ? 'Applied via ' + (c.sourceLabel || 'job link') + (c.campaign ? ' \u00b7 ' + c.campaign : '') : c.source === 'talent_pool' ? 'Talent pool' : c.source === 'manual' ? 'Added manually' : info ? 'Details-only link' : '', hasResume: !!c.resumePath, grade: c.callGrade || '', gradeColor: GRADE_COLOR(c.callGrade), boardStage: c.stageTxt || ''}; });
       // profile
       v.pNeedsScore = !!(p && p.done && p.done.s3 && !p.report && isMgr);
       v.rpNeedsEvidence = !!(p && p.report && !(p.report.items && p.report.items.length) && isMgr);

@@ -84,6 +84,7 @@ export function dupeGroups(jobs, schoolList) {
 export const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'src', 'ref', 'fbclid', 'gclid'];
 export function sourceLabel(c) {
   const src = (c && c.source) || 'invite';
+  if (src === 'talent_pool') return 'Talent pool';
   if (src === 'manual') return 'Added by staff';
   if (src !== 'self') return 'Invited by staff';
   const u = (c && c.utm) || {};

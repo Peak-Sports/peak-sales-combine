@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test:interviews": "node --experimental-strip-types --test tests/*.test.mjs"
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "test:interviews": "node --experimental-strip-types --test tests/calendar.test.mjs tests/interview*.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",

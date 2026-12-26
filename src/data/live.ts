@@ -259,6 +259,7 @@ export class LiveStore {
       const expired = new Date(c.invite_expires_at).getTime() < Date.now();
       const inviteState = !c.invite_sent_at ? (source === 'manual' ? 'Added manually \u00b7 no link sent' : 'Link not sent') : expired ? 'Link expired' : c.opened_at ? (source === 'self' ? 'Applied via link \u00b7 opened' : 'Opened') : 'Sent \u00b7 not opened';
       let stage = 1, stageLabel = (info ? 'Details link \u00b7 ' : 'Invited \u00b7 ') + inviteState.toLowerCase();
+      if (source === 'talent_pool' && !c.invite_sent_at) stageLabel = 'Talent pool \u00b7 no link sent';
       if (source === 'manual' && !c.invite_sent_at) stageLabel = 'Added manually \u00b7 no link sent';
       if (c.opened_at && !done.s1 && !info) stageLabel = 'Opened \u00b7 stage 1 in progress';
       if (info && c.opened_at && !P.infoDone) stageLabel = 'Details link opened';

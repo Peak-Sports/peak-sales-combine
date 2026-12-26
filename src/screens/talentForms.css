@@ -1,0 +1,94 @@
+.tf-form {
+  --tf-ink: var(--c-hex-e9f0ea);
+  --tf-dim: var(--c-hex-a7b5ab);
+  --tf-line: var(--c-rgba-160-190-170-22);
+  --tf-green: var(--c-hex-34d399);
+  color: var(--tf-ink);
+  color-scheme: var(--scheme);
+  background: var(--c-hex-0f1611);
+  border: 1px solid var(--tf-line);
+  border-radius: 16px;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: clamp(16px, 3vw, 30px);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+  container-type: inline-size;
+}
+.tf-form *, .tf-form *::before { box-sizing: border-box; min-width: 0; }
+.tf-form :is(h2, p, fieldset) { padding: 0; border: 0; margin: 0; }
+.tf-form h2 { font-size: clamp(21px, 5cqw, 26px); line-height: 1.25; letter-spacing: -.02em; }
+.tf-form p, .tf-form small { color: var(--tf-dim); }
+.tf-form p { font-size: 14px; margin-top: 6px; }
+.tf-form small { display: block; font-size: 12px; font-weight: 400; margin-top: 5px; }
+.tf-form .tf-grid { display: grid; gap: 16px; grid-template-columns: 1fr 1fr; }
+.tf-form .tf-wide { grid-column: 1 / -1; }
+.tf-form label, .tf-form legend { font-size: 13px; font-weight: 700; display: block; }
+.tf-form :is(input:not([type=checkbox]), select, textarea) {
+  background: var(--c-hex-0b120e);
+  color: var(--tf-ink);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  border-radius: 9px;
+  border: 1px solid var(--tf-line);
+  margin-top: 5px;
+  display: block;
+  width: 100%;
+  min-height: 43px;
+  padding: 10px 11px;
+}
+.tf-form textarea { resize: vertical; }
+.tf-form input::placeholder, .tf-form textarea::placeholder { color: var(--c-hex-8fa396); }
+.tf-form input[type=checkbox] { accent-color: var(--tf-green); flex: none; width: 17px; height: 17px; margin: 2px 0 0; }
+.tf-form label.tf-check { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; padding-block: 4px; }
+.tf-form :is(input, select, textarea, button):focus-visible {
+  outline: 2px solid var(--tf-green);
+  outline-offset: 3px;
+}
+.tf-form :is(button, select) { cursor: pointer; }
+.tf-form button {
+  background: transparent;
+  color: var(--tf-ink);
+  font-size: 14px;
+  font-weight: 700;
+  border: 1px solid var(--tf-line);
+  border-radius: 9px;
+  padding: 10px 16px;
+  min-height: 43px;
+}
+.tf-form .tf-primary { background: var(--tf-green); color: var(--c-hex-04120b); border-color: transparent; }
+.tf-form button:enabled:hover { border-color: var(--tf-green); filter: brightness(1.08); }
+.tf-form button:disabled, .tf-form fieldset:disabled { opacity: .6; cursor: default; }
+.tf-form .tf-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.tf-form .tf-section, .tf-form .tf-actions { margin-top: 20px; border-top: 1px solid var(--tf-line); padding-top: 20px; }
+.tf-form .tf-note, .tf-form .tf-error {
+  border-radius: 10px;
+  padding: 12px 14px;
+  color: var(--tf-ink);
+  background: var(--c-rgba-16-185-129-07);
+  border: 1px solid var(--c-rgba-16-185-129-25);
+}
+.tf-form .tf-error {
+  color: var(--c-hex-f87171);
+  background: var(--c-rgba-248-113-113-07);
+  border-color: var(--c-rgba-248-113-113-35);
+  margin-top: 16px;
+  scroll-margin-top: 180px;
+}
+@container (max-width: 550px) {
+  .tf-form .tf-grid { grid-template-columns: 1fr; gap: 14px; }
+  .tf-form :is(input:not([type=checkbox]), select, textarea) { font-size: 16px; }
+  .tf-form .tf-actions > button { flex: 1 1 auto; }
+}
+.tf-form .tf-demo, .tf-form .tf-warning { color: var(--c-hex-f5b84a); font-weight: 600; }
+.tf-form .tf-demo { font-size: 12px; margin-bottom: 8px; }
+.tf-form .tf-warning { border-left: 3px solid currentColor; padding-left: 12px; }
+.tf-form h3 { margin: 0; font-size: 16px; }
+.tf-form .tf-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.tf-form .tf-quiet { border: none; color: var(--tf-green); padding: 6px 0; min-height: 34px; }
+.tf-form .tf-quiet:hover { text-decoration: underline; }
+.tf-form .tf-roles { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 5px; }
+.tf-form .tf-details { margin-top: 16px; }

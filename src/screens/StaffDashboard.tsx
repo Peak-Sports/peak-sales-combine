@@ -1,6 +1,8 @@
 // StaffDashboard — generated from the Peak Sales Combine prototype template. Plain React; edit freely.
 // V is the view-model returned by PeakCombine.renderVals(): values, lists, and event handlers.
 import React from 'react';
+import { TalentPool } from './TalentPool';
+import { talentRequest } from '../data/talentClient';
 import { InterviewDesk } from './InterviewDesk';
 import { managerRequest } from '../data/interviewClient';
 import { LIVE_ENABLED } from '../data/live';
@@ -19,6 +21,7 @@ const GHOST_BTN = {background: "transparent", color: "var(--c-hex-a7b5ab)", bord
 export function StaffDashboard({ V }: { V: any }) {
   return V.isStaff ? (<>
     <main style={{flex: "1", width: "100%", maxWidth: "1280px", margin: "0 auto", padding: "32px 28px 80px", boxSizing: "border-box"}}>
+      {V.vTalent && <TalentPool request={talentRequest} demo={!LIVE_ENABLED} onOpenJob={V.openTalentJob} />}
       {V.vInterviews && <InterviewDesk request={managerRequest} demo={!LIVE_ENABLED} />}
       {V.vFunnel ? (<>
         <div style={{animation: "fadeUp .35s ease both"}}>
