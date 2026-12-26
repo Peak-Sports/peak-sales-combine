@@ -22,11 +22,11 @@ Use Node 22.15 or later in the 22.x series. Install the project dependencies and
 
 ## Enable live access
 
-This module can be enabled independently of interview scheduling. It is off by default.
+This module can be enabled independently of interview scheduling. The production release on peaksportscareers.com enables it once the private schema is available. Other environments require explicit opt-in.
 
 1. Use a project with the current Combine schema, Supabase authentication and existing backend credentials. Apply `supabase/talent_pool.sql` after `supabase/schema.sql`. Do not re-seed an existing database. Keep the service-role key on the server.
-2. Enable `TALENT_POOL_ENABLED=true` on the server and `VITE_TALENT_POOL=true` at client build time. Rebuild and deploy. The live endpoint rejects Vercel preview traffic regardless of the flags.
+2. For other hosts, set `TALENT_POOL_ENABLED=true` on the server. Manager sign-in discovers the feature from the server. Rebuild and deploy. The live endpoint rejects Vercel preview traffic regardless of the flags.
 3. Verify access using a manager and a restricted user in an isolated test deployment with test data. Verify an unlinked profile is absent from the pipeline and any shared board. Check a transfer to a test opening and verify the private profile history remains restricted.
-4. To turn access off, disable the server flag and rebuild with the client flag removed. This preserves existing records and job links.
+4. To turn access off, set `TALENT_POOL_ENABLED=false` on the server. To hide just the tab, rebuild with `VITE_TALENT_POOL=false`. This preserves existing records and job links.
 
 Run `npm test` for the full test suite including the in-memory Postgres tests. Run `npx tsc --noEmit`, `npx tsc --noEmit -p api/tsconfig.json` and `npm run build` to check both TypeScript targets and build the client.

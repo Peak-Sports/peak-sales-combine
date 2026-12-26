@@ -12,7 +12,7 @@ type Interview = {
   feedback: { staffId: string; recommendation: string; notes: string }[];
   notified: boolean; reminded: boolean; feedbackRequested: boolean;
 };
-type Desk = { google: boolean; candidates: Candidate[]; staff: Staff[]; interviews: Interview[] };
+type Desk = { google: boolean; reminders?: boolean; candidates: Candidate[]; staff: Staff[]; interviews: Interview[] };
 type Window = { day: string; from: string; to: string };
 type Result = { warning?: string; demoUrl?: string };
 
@@ -258,6 +258,7 @@ export function InterviewDesk({ request, demo }: { request: Request; demo: boole
       <div><h1>Interviews</h1><p>Schedule hiring conversations here. Use Schedule for scored mock pitches.</p></div>
       <button disabled={busy} onClick={() => run()}>{busy ? 'Working…' : 'Refresh'}</button>
     </div>
+    {!demo && data?.reminders === false && <div className="id-demo" role="status">Automatic reminders and feedback requests are paused. Confirm follow-ups manually until the scheduled worker is configured.</div>}
     {demo && <div className="id-demo">Demo · No invitations, events or messages leave this browser. <a href="/?demo=1#interviewFeedback=sample-feedback" target="_blank" rel="noreferrer">Try feedback ↗</a></div>}
     <div ref={message} tabIndex={-1} className="id-message" aria-live="polite">
       {notice} {demo && demoUrl && <a href={demoUrl} target="_blank" rel="noreferrer">Open candidate view ↗</a>}

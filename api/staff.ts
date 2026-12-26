@@ -2,7 +2,7 @@
 // POST /api/staff
 //   { action: 'invite', name, short, email, title, roles }  admin only: create/update the staff record and email a set-password link
 //   { action: 'reset', email }                              anyone: email a password-reset link if that email belongs to active staff
-import { admin, staffFromRequest, appUrl, readBody, send, sendEmail, emailShell, button, esc } from '../src/server/shared';
+import { admin, recruitingFeatures, staffFromRequest, appUrl, readBody, send, sendEmail, emailShell, button, esc } from '../src/server/shared';
 
 async function actionLink(sb, email, preferInvite) {
   const opts = { redirectTo: appUrl() + '/' };
@@ -17,10 +17,25 @@ async function actionLink(sb, email, preferInvite) {
 }
 
 export default async function handler(req, res) {
+  // Public deployment check returns only two booleans. No row data, tokens,
+  // identifiers, diagnostics or outbound invitations. Bound database load.
+  if (req.method === 'GET' && req.query?.health === 'recruiting' && process.env.VERCEL_ENV === 'production') {
+    res.setHeader('Cache-Control','public, max-age=0, s-maxage=60');
+    try { return send(res,200,await recruitingFeatures(admin())); }
+    catch { return send(res,503,{talent:false,interviews:false}); }
+  }
   if (req.method !== 'POST') return send(res, 405, { error: 'POST only' });
   try {
     const body = readBody(req);
     const sb = admin();
+    if (body.action === 'recruitingFeatures') {
+      res.setHeader('Cache-Control','private, no-store');
+      const me = await staffFromRequest(req,sb);
+      if (!me?.active || !me.roles?.some(role => role === 'manager' || role === 'admin')) {
+        return send(res,403,{error:'Sign in as a hiring manager or admin.'});
+      }
+      return send(res,200,await recruitingFeatures(sb));
+    }
     const email = String(body.email || '').trim().toLowerCase();
     if (!/@/.test(email)) return send(res, 400, { error: 'A valid email is required.' });
 

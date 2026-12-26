@@ -10,8 +10,6 @@ import { DEFAULT_SCHOOLS, DEFAULT_TA_STAGES, DEFAULT_CALL_PROMPT, DEFAULT_NMF_EM
 import { cityMatches, placeSearch } from './data/cities';
 const ENVX = (import.meta && import.meta.env) || {};
 
-const talentEnabled = !LIVE_ENABLED || ENVX.VITE_TALENT_POOL === 'true';
-const interviewsEnabled = !LIVE_ENABLED || ENVX.VITE_INTERVIEW_SCHEDULING === 'true';
 const STORAGE_KEY = 'peak-sales-combine-v3';
 const TRANSIENT = ['timer', 'login', 'busy', 'flash', 'pw1', 'pw2', 'pwMsg', 'pwSetup', 'saveErr', 'resumeMsg', 'caseMsg', 'pub', 'schoolsDraft', 'stagesDraft', 'remindMsg', 'posting', 'postMsg', 'bkTemp', 'locFocus', 'locRemote', 'startDraft', 'nmf']; // never persisted
 const UI_KEYS = ['blind', 'weightsRole', 'vPeriod', 'theme']; // the only local state kept between visits in live mode
@@ -180,8 +178,14 @@ export class PeakCombine extends React.Component<any, any> {
       const u = {id: me.id, name: me.name, short: me.short, title: me.title || '', email: me.email, roles: me.roles || []};
       const r = u.roles.includes('admin') ? 'admin' : u.roles.includes('manager') ? 'manager' : (u.roles[0] || 'evaluator');
       this.hydrating = true;
-      this.setState({mode:'staff', user:u, role:r, viewAs:null, login:{email:'', pw:'', err:'', info:''}, aview: r === 'manager' ? 'pipe' : 'funnel', eview:'roster', ...this.derivedFromLive()}, () => { this.hydrating = false; });
+      this.setState({mode:'staff', user:u, role:r, recruiting:null, viewAs:null, login:{email:'', pw:'', err:'', info:''}, aview: r === 'manager' ? 'pipe' : 'funnel', eview:'roster', ...this.derivedFromLive()}, () => { this.hydrating = false; });
       this.live.start(() => this.onLiveChange());
+      if (r === 'manager' || r === 'admin') {
+        // Feature availability must never delay or interrupt ordinary sign-in.
+        this.live.api('/api/staff',{action:'recruitingFeatures'}).then(recruiting => {
+          if (this.state.user?.id === u.id && this.state.mode === 'staff') this.setState({recruiting});
+        }).catch(() => {}); // Leave new tabs hidden if this check fails.
+      }
     } catch (e) {
       this.setState({login:{...this.state.login, err:'Could not load the workspace: ' + ((e && e.message) || e)}});
     } finally { this._entering = false; }
@@ -647,6 +651,8 @@ export class PeakCombine extends React.Component<any, any> {
     const roleLabel = r => (roleDefs[r] || {}).label || r;
     const B = PEAK_BANK || null;
     const profIdFor = role => (D.profileByRole || {})[role] || 'entry';
+    const talentEnabled = !LIVE_ENABLED || (ENVX.VITE_TALENT_POOL !== 'false' && st.recruiting?.talent === true);
+    const interviewsEnabled = !LIVE_ENABLED || (ENVX.VITE_INTERVIEW_SCHEDULING !== 'false' && st.recruiting?.interviews === true);
     const isAdminRole = st.mode === 'staff' && st.role === 'admin', isLead = st.mode === 'staff' && st.role === 'leadership', isMgr = st.mode === 'staff' && (st.role === 'manager' || st.role === 'admin');
     v.isEntry = !st.mode; v.inApp = !!st.mode && st.mode !== 'public'; v.isPublic = st.mode === 'public';
     v.isLight = st.theme === 'light'; v.themeLabel = st.theme === 'light' ? '\u263e Dark' : '\u2600 Light'; v.toggleTheme = () => this.toggleTheme();

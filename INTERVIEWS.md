@@ -21,12 +21,12 @@ The **Interviews** tab is for hiring managers and administrators. **Schedule** s
 
 ## Enable in an isolated environment before rollout
 
-Live scheduling is off by default. The new API will not run on Vercel preview deployments. Preview with demo mode. For end-to-end integration testing use a separate test deployment or local Vercel functions with a test Supabase project, sandbox calendar and controlled mailboxes.
+The production release on peaksportscareers.com enables scheduling after the database and email readiness checks. Other environments require explicit opt-in. The new API will not run on Vercel preview deployments. Preview with demo mode. For end-to-end integration testing use a separate test deployment or local Vercel functions with a test Supabase project, sandbox calendar and controlled mailboxes.
 
 1. Run [the scheduling migration](supabase/interview_scheduling.sql) in the target Supabase project after the existing schema. This uses pgcrypto and btree_gist. It adds three tables protected with row-level security, a trigger and indexes. Keep the service role server-side.
 2. Configure the existing Supabase and Resend settings in [SETUP.md](SETUP.md). Set `APP_URL` to this environment's HTTPS origin. Disable email click tracking for these personal links. Keep `CRON_SECRET` set on the server. Verify the deployment supports the hourly schedule for `/api/interviews`.
 3. Optional Google integration uses the Calendar owner and service account from SETUP, part 7. In addition to calendar.events, authorize [calendar.events.freebusy](https://developers.google.com/workspace/calendar/api/v3/reference/freebusy/query) for the same service account. The host must be able to see free/busy for all selected Peak calendars. Set `INTERVIEW_GOOGLE_ENABLED=true` only after configuration. Test one unavailable calendar and one shared time. Verify Meet generation and guest invitations in the test calendar.
-4. Set `INTERVIEW_SCHEDULING_ENABLED=true` on the server and `VITE_INTERVIEW_SCHEDULING=true` at build time. Only the latter belongs in the browser. Leave all secrets out of the repository.
+4. For a separate test host, set `INTERVIEW_SCHEDULING_ENABLED=true` on the server. The browser discovers the feature after a manager signs in. Set `VITE_INTERVIEW_SCHEDULING=false` at build time to hide the tab or `INTERVIEW_SCHEDULING_ENABLED=false` on the server to suspend the feature. Leave all secrets out of the repository.
 5. Test invitation delivery, booking, a concurrent booking conflict, a change of time, cancellation, reminders and feedback with test mailboxes. Check the calendar and mail provider logs before using live data. Never paste personal links or applicant details into issue reports.
 
 ## Operations

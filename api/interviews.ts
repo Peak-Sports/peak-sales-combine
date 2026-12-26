@@ -1,12 +1,12 @@
 // Interview booking and panel feedback are separate from scored Combine sessions.
-// Deploying a branch alone never enables email, calendar writes or the worker.
-import { admin, readBody, send, staffFromRequest } from '../src/server/shared';
+// Preview deployments cannot send interview email, write calendars or run the worker.
+import { admin, recruitingEnabled, readBody, send, staffFromRequest } from '../src/server/shared';
 import { publicAction, staffAction, runInterviewJobs, InterviewError } from '../src/server/interviewService';
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('Referrer-Policy', 'no-referrer');
-  if (process.env.INTERVIEW_SCHEDULING_ENABLED !== 'true' || process.env.VERCEL_ENV === 'preview') {
+  if (!recruitingEnabled('INTERVIEW_SCHEDULING_ENABLED')) {
     return send(res, req.method === 'GET' ? 200 : 503, {error:'Live interview scheduling is disabled.'});
   }
   try {

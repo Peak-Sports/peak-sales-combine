@@ -26,6 +26,32 @@ export function appUrl() {
   return (process.env.APP_URL || 'https://www.peaksportscareers.com').replace(/\/+$/, '');
 }
 
+// Ship the two manager tools on the live Combine. Other deployments remain
+// opt-in. An explicit server flag can pause either feature independently.
+export function recruitingEnabled(flag: 'TALENT_POOL_ENABLED' | 'INTERVIEW_SCHEDULING_ENABLED') {
+  if (process.env.VERCEL_ENV === 'preview') return false;
+  if (process.env[flag] !== undefined) return process.env[flag] === 'true';
+  return process.env.VERCEL_ENV === 'production' &&
+    ['https://www.peaksportscareers.com','https://peaksportscareers.com'].includes(appUrl().toLowerCase());
+}
+
+// HEAD checks confirm access without retrieving private rows. Only return
+// availability flags, never Postgres messages, counts or credentials.
+export async function recruitingFeatures(db) {
+  async function available(tables: string[]) {
+    try {
+      const checks = await Promise.all(tables.map(table => db.from(table).select('*',{head:true}).limit(1)));
+      return checks.every(result => !result.error);
+    } catch { return false; }
+  }
+  const [talent, interviews] = await Promise.all([
+    recruitingEnabled('TALENT_POOL_ENABLED') && available(['talent_people','talent_events','talent_links']),
+    recruitingEnabled('INTERVIEW_SCHEDULING_ENABLED') && !!process.env.RESEND_API_KEY &&
+      available(['interview_bookings','interview_responses','interview_holds'])
+  ]);
+  return {talent, interviews};
+}
+
 export function readBody(req) {
   if (req.body && typeof req.body === 'object') return req.body;
   try { return JSON.parse(req.body || '{}'); } catch (e) { return {}; }

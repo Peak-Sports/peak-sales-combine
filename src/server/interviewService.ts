@@ -187,7 +187,7 @@ async function desk(db) {
       .order('created_at',{ascending:false}))
   ]);
   return {
-    google:googleOn(), staff,
+    google:googleOn(), reminders:!!process.env.CRON_SECRET, staff,
     candidates:people.filter(eligible).map(({id,name,email,program,role}) => ({id,name,email,program,role})),
     interviews:rows.map(b => ({
       id:b.id, candidateId:b.candidate_id, stage:b.stage, staffIds:b.staff_ids, guestEmail:b.guest_email,

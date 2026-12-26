@@ -1,10 +1,10 @@
-import { admin, readBody, send, staffFromRequest } from '../src/server/shared';
+import { admin, recruitingEnabled, readBody, send, staffFromRequest } from '../src/server/shared';
 import { PoolError, talentAction } from '../src/server/talentService';
 import { TalentValidation } from '../src/data/talentPool';
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control','private, no-store');
-  if (process.env.TALENT_POOL_ENABLED!=='true' || process.env.VERCEL_ENV==='preview') {
+  if (!recruitingEnabled('TALENT_POOL_ENABLED')) {
     return send(res,503,{error:'Live talent pool access is disabled.'});
   }
   if (req.method!=='POST') return send(res,405,{error:'POST required.'});
