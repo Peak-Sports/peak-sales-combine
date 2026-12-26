@@ -6,6 +6,12 @@ Until the database keys are added, the site keeps running in **demo mode** (fake
 
 ---
 
+## Recruiting tools on an existing installation
+
+The [Talent Pool](TALENT_POOL.md) and [Interviews](INTERVIEWS.md) tabs are available to active hiring managers and admins. For a new installation, apply the base schema first, followed by [interview scheduling](supabase/interview_scheduling.sql) and [talent pool](supabase/talent_pool.sql). Skip these migrations if the combined recruiting migration is already installed.
+
+After deploying to production, check `/api/staff?health=recruiting`. Both `talent` and `interviews` should be true. This confirms database access and the presence of email configuration. Verify delivery, reminder scheduling and any optional calendar integration separately using controlled test accounts. Reload the staff dashboard after a release. Keep real contacts out of demo mode.
+
 ## Part 1 — Database (Supabase, free)
 
 1. Go to **supabase.com** → Start your project → sign up (GitHub or email).
